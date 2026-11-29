@@ -1,7 +1,13 @@
 import random
 
 from src.config import FROTA
-from src.tabuleiro import criar_tabuleiro, posicionar_frota_aleatoria, tem_navio, atirar
+from src.tabuleiro import (
+    criar_tabuleiro,
+    posicionar_frota_aleatoria,
+    posicionar_navio,
+    tem_navio,
+    atirar,
+)
 from src.assistente import (
     gerar_sugestao,
     verificar_sugestao,
@@ -10,6 +16,12 @@ from src.assistente import (
     criar_historico_ia,
     registrar_revelacao,
     taxa_acerto_ia,
+    explicar_sugestao,
+    faixa_de_confianca,
+    relatorio_por_faixa,
+    MOTIVO_VIZINHA,
+    MOTIVO_INEXPLORADA,
+    MOTIVO_VARREDURA,
     CONFIANCA_MINIMA,
     CONFIANCA_MAXIMA,
 )
@@ -128,5 +140,65 @@ def test_historico_da_ia():
     registrar_revelacao(historico, False)
     registrar_revelacao(historico, True)
     registrar_revelacao(historico, False)
-    assert historico == {"reveladas": 4, "corretas": 2}
+    assert historico["reveladas"] == 4
+    assert historico["corretas"] == 2
     assert taxa_acerto_ia(historico) == 50
+
+
+def test_faixa_de_confianca():
+    """Cada percentual cai na faixa certa, inclusive nos limites."""
+    assert faixa_de_confianca(50) == "50-69%"
+    assert faixa_de_confianca(69) == "50-69%"
+    assert faixa_de_confianca(70) == "70-84%"
+    assert faixa_de_confianca(84) == "70-84%"
+    assert faixa_de_confianca(85) == "85-95%"
+    assert faixa_de_confianca(95) == "85-95%"
+
+
+def test_relatorio_por_faixa():
+    """O relatorio separa os resultados da IA por faixa de confianca."""
+    historico = criar_historico_ia()
+    registrar_revelacao(historico, True, 60)
+    registrar_revelacao(historico, False, 65)
+    registrar_revelacao(historico, False, 90)
+    registrar_revelacao(historico, False, 92)
+    registrar_revelacao(historico, True, 88)
+    assert relatorio_por_faixa(historico) == [
+        ("50-69%", 2, 1, 50),
+        ("70-84%", 0, 0, None),
+        ("85-95%", 3, 1, 33),
+    ]
+    assert historico["reveladas"] == 5
+
+
+def test_sugestao_tem_motivo():
+    """Toda sugestao vem com uma explicacao."""
+    tab = tabuleiro_de_teste()
+    sugestao = gerar_sugestao(tab, 0.5, random.Random(4))
+    assert sugestao["motivo"] in (MOTIVO_VIZINHA, MOTIVO_INEXPLORADA, MOTIVO_VARREDURA)
+
+
+def test_explicacao_vizinha_de_acerto():
+    """Casa ao lado de um acerto em navio nao afundado e 'vizinha de um acerto'."""
+    tab = criar_tabuleiro()
+    posicionar_navio(tab, "Cruzador", 4, 4, 3, True)
+    atirar(tab, 4, 4)
+    assert explicar_sugestao(tab, (4, 5)) == MOTIVO_VIZINHA
+    assert explicar_sugestao(tab, (3, 4)) == MOTIVO_VIZINHA
+
+
+def test_explicacao_inexplorada_e_varredura():
+    """Sem tiros por perto: inexplorada. Com tiro na agua por perto: varredura."""
+    tab = criar_tabuleiro()
+    assert explicar_sugestao(tab, (0, 0)) == MOTIVO_INEXPLORADA
+    atirar(tab, 1, 1)
+    assert explicar_sugestao(tab, (0, 0)) == MOTIVO_VARREDURA
+
+
+def test_navio_afundado_nao_conta_como_acerto_vizinho():
+    """Depois que o navio afunda, as casas ao lado deixam de ser 'vizinha de um acerto'."""
+    tab = criar_tabuleiro()
+    posicionar_navio(tab, "Destróier", 4, 4, 2, True)
+    atirar(tab, 4, 4)
+    atirar(tab, 4, 5)
+    assert explicar_sugestao(tab, (3, 4)) == MOTIVO_VARREDURA

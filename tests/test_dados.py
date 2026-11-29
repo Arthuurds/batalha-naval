@@ -32,8 +32,8 @@ def test_ranking_salva_e_carrega(tmp_path):
     """O ranking gravado deve ser lido igual."""
     caminho = tmp_path / "ranking.txt"
     ranking = [
-        {"nome": "Arthur", "pontos": 150, "precisao": 50},
-        {"nome": "Diego", "pontos": 90, "precisao": 40},
+        {"nome": "Arthur", "pontos": 150, "precisao": 50, "dificuldade": "Médio"},
+        {"nome": "Diego", "pontos": 90, "precisao": 40, "dificuldade": "Fácil"},
     ]
     salvar_ranking(caminho, ranking)
     assert carregar_ranking(caminho) == ranking
@@ -42,11 +42,27 @@ def test_ranking_salva_e_carrega(tmp_path):
 def test_ranking_ignora_linhas_invalidas(tmp_path):
     """Linhas vazias ou mal formatadas nao quebram a leitura."""
     caminho = tmp_path / "ranking.txt"
-    caminho.write_text("Wyatt;130;47\n\nlinha errada\nAna;abc;10\nDiego;90;40\n", encoding="utf-8")
+    caminho.write_text("Wyatt;130;47;Médio\n\nlinha errada\nAna;abc;10;Fácil\nDiego;90;40;Fácil\n",
+                       encoding="utf-8")
     assert carregar_ranking(caminho) == [
-        {"nome": "Wyatt", "pontos": 130, "precisao": 47},
-        {"nome": "Diego", "pontos": 90, "precisao": 40},
+        {"nome": "Wyatt", "pontos": 130, "precisao": 47, "dificuldade": "Médio"},
+        {"nome": "Diego", "pontos": 90, "precisao": 40, "dificuldade": "Fácil"},
     ]
+
+
+def test_ranking_aceita_formato_antigo(tmp_path):
+    """Linhas antigas sem a dificuldade continuam funcionando (dificuldade "-")."""
+    caminho = tmp_path / "ranking.txt"
+    caminho.write_text("Wyatt;130;47\n", encoding="utf-8")
+    assert carregar_ranking(caminho) == [
+        {"nome": "Wyatt", "pontos": 130, "precisao": 47, "dificuldade": "-"},
+    ]
+
+
+def test_inserir_guarda_a_dificuldade():
+    """O resultado inserido guarda a dificuldade da partida."""
+    novo = inserir_no_ranking([], "Wyatt", 120, 50, dificuldade="Médio")
+    assert novo == [{"nome": "Wyatt", "pontos": 120, "precisao": 50, "dificuldade": "Médio"}]
 
 
 def test_inserir_mantem_ordem():

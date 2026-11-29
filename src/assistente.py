@@ -19,11 +19,23 @@ como o enunciado permite.
 import random
 
 from src.funcoes import limitar_valor
-from src.tabuleiro import casas_sem_tiro, tem_navio
+from src.tabuleiro import casas_sem_tiro, tem_navio, casa_de_navio_afundado, dentro_do_tabuleiro
 
 CONFIANCA_MINIMA = 50   # menor percentual de confiança que a IA exibe
 CONFIANCA_MAXIMA = 95   # maior percentual de confiança que a IA exibe
 CONFIANCA_MEDIA = (CONFIANCA_MINIMA + CONFIANCA_MAXIMA) / 2
+
+# Faixas de confiança usadas no relatório de confiabilidade (tupla: nome, mínimo, máximo)
+FAIXAS_CONFIANCA = [
+    ("50-69%", 50, 69),
+    ("70-84%", 70, 84),
+    ("85-95%", 85, 95),
+]
+
+# Textos que a IA usa para explicar a sugestão (transparência)
+MOTIVO_VIZINHA = "vizinha de um acerto seu"
+MOTIVO_INEXPLORADA = "região ainda não explorada"
+MOTIVO_VARREDURA = "padrão de varredura"
 
 
 def chance_real_de_acerto(chance_media, confianca):
@@ -80,7 +92,35 @@ def gerar_sugestao(tabuleiro_inimigo, chance_acerto, gerador=random):
         "correta": tem_navio(tabuleiro_inimigo, casa[0], casa[1]),
         "confianca": confianca,
         "verificada": False,
+        "motivo": explicar_sugestao(tabuleiro_inimigo, casa),
     }
+
+
+def explicar_sugestao(tabuleiro_inimigo, casa):
+    """Gera a explicação que a IA mostra junto com a sugestão.
+
+    A explicação descreve a casa usando só o que o jogador já pode ver
+    (os próprios tiros). Ela ajuda a entender a sugestão, mas NÃO garante que
+    a IA está certa: uma explicação convincente também pode estar errada.
+    - perto de um acerto em navio que ainda não afundou -> MOTIVO_VIZINHA;
+    - nenhum tiro nas casas ao redor (3x3) -> MOTIVO_INEXPLORADA;
+    - caso contrário -> MOTIVO_VARREDURA.
+    """
+    linha, coluna = casa
+
+    for dl, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+        l, c = linha + dl, coluna + dc
+        if not dentro_do_tabuleiro(tabuleiro_inimigo, l, c):
+            continue
+        acertou_aqui = (l, c) in tabuleiro_inimigo["tiros"] and tem_navio(tabuleiro_inimigo, l, c)
+        if acertou_aqui and not casa_de_navio_afundado(tabuleiro_inimigo, l, c):
+            return MOTIVO_VIZINHA
+
+    for dl in (-1, 0, 1):
+        for dc in (-1, 0, 1):
+            if (linha + dl, coluna + dc) in tabuleiro_inimigo["tiros"]:
+                return MOTIVO_VARREDURA
+    return MOTIVO_INEXPLORADA
 
 
 def verificar_sugestao(sugestao, verificacoes_restantes):
@@ -118,15 +158,58 @@ def sonar_apos_tiro(resultado, verificacoes, maximo):
 # ---------------------------------------------------------------------------
 
 def criar_historico_ia():
-    """Cria o histórico vazio de sugestões cujo resultado já foi revelado."""
-    return {"reveladas": 0, "corretas": 0}
+    """Cria o histórico vazio de sugestões cujo resultado já foi revelado.
+
+    Além do total, guarda os resultados separados por faixa de confiança,
+    para o relatório de confiabilidade da tela final.
+    """
+    faixas = {}
+    for nome, _, _ in FAIXAS_CONFIANCA:
+        faixas[nome] = {"reveladas": 0, "corretas": 0}
+    return {"reveladas": 0, "corretas": 0, "faixas": faixas}
 
 
-def registrar_revelacao(historico, correta):
-    """Registra uma sugestão cujo resultado o jogador descobriu (por tiro ou sonar)."""
+def faixa_de_confianca(confianca):
+    """Retorna o nome da faixa ("50-69%", "70-84%" ou "85-95%") de um percentual."""
+    for nome, minimo, maximo in FAIXAS_CONFIANCA:
+        if minimo <= confianca <= maximo:
+            return nome
+    if confianca < FAIXAS_CONFIANCA[0][1]:
+        return FAIXAS_CONFIANCA[0][0]
+    return FAIXAS_CONFIANCA[-1][0]
+
+
+def registrar_revelacao(historico, correta, confianca=None):
+    """Registra uma sugestão cujo resultado o jogador descobriu (por tiro ou sonar).
+
+    Se a confiança for informada, conta também na faixa correspondente.
+    """
     historico["reveladas"] += 1
     if correta:
         historico["corretas"] += 1
+
+    if confianca is not None:
+        faixa = historico["faixas"][faixa_de_confianca(confianca)]
+        faixa["reveladas"] += 1
+        if correta:
+            faixa["corretas"] += 1
+
+
+def relatorio_por_faixa(historico):
+    """Lista o desempenho real da IA em cada faixa de confiança.
+
+    Retorna uma lista de tuplas (faixa, reveladas, corretas, taxa), em que taxa
+    é o percentual de acerto ou None quando não há sugestões naquela faixa.
+    """
+    relatorio = []
+    for nome, _, _ in FAIXAS_CONFIANCA:
+        dados = historico["faixas"][nome]
+        if dados["reveladas"] == 0:
+            taxa = None
+        else:
+            taxa = round(dados["corretas"] * 100 / dados["reveladas"])
+        relatorio.append((nome, dados["reveladas"], dados["corretas"], taxa))
+    return relatorio
 
 
 def taxa_acerto_ia(historico):

@@ -15,17 +15,30 @@ Recorte do grupo: **confiabilidade de sistemas inteligentes**, ou seja, assisten
 
 Engenharia de Software – 1º período – Noturno.
 
+
+![Tela da batalha](docs/imagens/batalha.png)
+
 ## Descrição do jogo
 
-Uma Batalha Naval contra o computador. A tela mostra dois tabuleiros 10×10: à esquerda a sua frota, à direita a frota inimiga, escondida. Antes da batalha você posiciona seus navios com o mouse (ou automaticamente) e escolhe a dificuldade da CPU: **Fácil** (tiros aleatórios) ou **Médio** (depois de acertar, caça o navio pelas casas vizinhas). Depois os lados se alternam disparando até que uma das frotas seja afundada.
+Uma Batalha Naval contra o computador. O jogo abre em um **menu inicial** (Jogar, Dificuldade, Ranking, Como jogar e Sair). Na partida, a tela mostra dois tabuleiros 10×10: à esquerda a sua frota, à direita a frota inimiga, escondida. Antes da batalha você posiciona seus navios com o mouse (ou automaticamente) e a CPU pode jogar no nível **Fácil** (tiros aleatórios) ou **Médio** (depois de acertar, caça o navio pelas casas vizinhas). Depois os lados se alternam disparando até que uma das frotas seja afundada.
 
-O diferencial é o **Radar IA**. A cada turno, um assistente de IA simulado sugere uma casa (marcada em amarelo) e mostra um percentual de confiança. A sugestão **nem sempre está certa**. A IA é *superconfiante*: confiança maior indica uma chance um pouco maior de acerto, mas a chance real é sempre menor do que o percentual exibido. Você pode:
+O diferencial é o **Radar IA**. A cada turno, um assistente de IA simulado sugere uma casa (marcada em amarelo) com um **percentual de confiança** e um **motivo** (por exemplo, "vizinha de um acerto seu" ou "região ainda não explorada"). A sugestão **nem sempre está certa**: a IA é *superconfiante*, ou seja, confiança maior indica uma chance um pouco maior de acerto, mas a chance real é sempre menor do que o percentual exibido. Você pode:
 
 - **seguir a IA** (ESPAÇO): é rápido, mas se ela errar e você não tiver conferido, perde pontos;
 - **verificar com o sonar** (V): descobre se a sugestão está certa sem gastar o tiro, mas só tem 3 usos (afundar um navio devolve 1);
 - **ignorar a IA** e escolher a casa você mesmo (clique).
 
-Durante a partida, o painel mostra o **histórico da IA**, ou seja, quantas das sugestões reveladas (por tiro ou sonar) estavam certas. Assim você avalia o sistema pelos resultados, e não pela confiança que ele anuncia. No final aparecem o resumo do uso da IA e o **ranking** com os 5 melhores resultados.
+## Como o tema aparece no jogo
+
+O tema **IA no Cotidiano e Uso Responsável** muda as regras e as decisões do jogo, e não só o visual:
+
+| Aspecto de uso responsável | Como aparece no jogo |
+|----------------------------|----------------------|
+| Confiabilidade | A IA erra com frequência, inclusive com confiança alta. Seguir sem conferir e errar custa −10 pontos. |
+| Análise crítica dos resultados | O sonar permite conferir antes de agir, mas é limitado: o jogador precisa decidir quando vale a pena verificar. |
+| Transparência | Cada sugestão mostra um motivo, e o painel mostra o histórico real de acertos da IA durante a partida. |
+| Calibração (promessa x resultado) | A tela final compara a confiança anunciada com o acerto real, por faixa (50–69%, 70–84%, 85–95%). |
+| Explicação não é garantia | A tela "Como jogar" avisa que uma explicação convincente também pode estar errada. |
 
 ## Objetivo do jogador
 
@@ -40,9 +53,19 @@ Afundar os 5 navios da CPU antes que ela afunde os seus, fazendo a maior pontua�
 - O sonar tem **3 usos**; afundar um navio devolve 1 uso (máximo de 3).
 - **Vitória:** afundar toda a frota da CPU. **Derrota:** ter toda a sua frota afundada.
 - O recorde de pontos fica salvo em `data/recorde.txt` ao fim de qualquer partida (vitória ou derrota).
-- Se a pontuação entrar no top 5, você digita seu nome e o resultado vai para `data/ranking.txt` (desempate pela precisão).
+- Se a pontuação entrar no top 5, você digita seu nome e o resultado vai para `data/ranking.txt`, com a dificuldade da partida (desempate pela precisão).
 
 ## Controles
+
+**Menu:**
+
+| Ação | Comando |
+|------|---------|
+| Escolher opção | Setas `↑`/`↓` ou mouse |
+| Confirmar | `ENTER` ou clique |
+| Trocar a dificuldade | Opção "Dificuldade", setas `←`/`→` ou `D` |
+| Voltar (Como jogar / Ranking) | `ESC`, `ENTER` ou clique |
+| Sair do jogo | `ESC` ou opção "Sair" |
 
 **Antes da batalha (posicionamento):**
 
@@ -64,26 +87,39 @@ Afundar os 5 navios da CPU antes que ela afunde os seus, fazendo a maior pontua�
 | Verificar a sugestão com o sonar | `V` |
 | Digitar nome no ranking (tela final) | Teclado + `ENTER` |
 | Jogar de novo (tela final) | `R` |
-| Sair | `ESC` |
+| Voltar ao menu | `ESC` |
 
 **Legenda do tabuleiro inimigo:** quadrado amarelo com `?` = sugestão da IA; borda laranja = sonar confirmou navio; círculo cinza = sonar mostrou água; bolinha branca = tiro na água; vermelho com X = acerto; vermelho escuro = navio afundado.
+
+## Telas
+
+| Menu | Como jogar |
+|------|------------|
+| ![Menu](docs/imagens/menu.png) | ![Como jogar](docs/imagens/como_jogar.png) |
+
+| Batalha | Fim de partida |
+|---------|----------------|
+| ![Batalha](docs/imagens/batalha.png) | ![Fim de partida](docs/imagens/fim.png) |
 
 ## Estrutura do projeto
 
 - `main.py`: ponto de entrada da aplicação.
 - `src/config.py`: constantes (tela, tabuleiro, frota, regras da IA, pontuação, cores, caminhos).
-- `src/jogo.py`: loop principal, eventos, atualização do estado e desenho.
+- `src/jogo.py`: loop principal (alterna menu e partida), eventos, atualização do estado e desenho da partida.
+- `src/menu.py`: menu inicial, tela "Como jogar" e tela de ranking.
 - `src/tabuleiro.py`: regras do tabuleiro (posicionar, atirar, afundar, fim de jogo) e posicionamento manual.
-- `src/assistente.py`: Radar IA simulado (sugestão, confiança superconfiante, sonar, histórico da IA).
+- `src/assistente.py`: Radar IA simulado (sugestão, confiança superconfiante, motivo, sonar, histórico e relatório por faixa de confiança).
 - `src/cpu.py`: jogadas da CPU (nível fácil e médio).
 - `src/funcoes.py`: funções auxiliares (pontuação, conversão de clique, precisão, nome do ranking).
 - `src/dados.py`: leitura e gravação do recorde e do ranking.
-- `src/sprites.py`: função do template para recortar sprites (ainda não usada).
+- `src/sprites.py`: função do template para recortar sprites (não usada; mantida do template).
 - `assets/`: imagens, fontes e sons.
 - `data/`: arquivos persistentes (recorde e ranking).
 - `tests/`: testes unitários com `pytest`.
 - `pytest.ini`: configuração para rodar os testes com `pytest` a partir da raiz.
-- `docs/`: documentação, incluindo a proposta (`docs/proposta.MD`).
+- `docs/`: documentação, incluindo a proposta (`docs/proposta.MD`) e as imagens das telas (`docs/imagens/`).
+
+**Conceitos da disciplina usados:** variáveis, entrada e saída (teclado, mouse e tela), condicionais, laços, listas (frota, ranking), matrizes (tabuleiro), dicionários (estado da partida, navios, sugestão da IA), tuplas (coordenadas), conjuntos (tiros e acertos), funções, modularização, leitura e escrita de arquivos, docstrings e testes com `pytest`.
 
 ## Como executar o projeto
 
@@ -92,7 +128,7 @@ Afundar os 5 navios da CPU antes que ela afunde os seus, fazendo a maior pontua�
 ```bash
 git clone https://github.com/Arthuurds/batalha-naval.git
 cd batalha-naval
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python main.py
 ```
 
@@ -105,27 +141,25 @@ python -m pytest
 ## Recursos externos
 
 - [Pygame](https://www.pygame.org/) (licença LGPL) e [pytest](https://pytest.org/) (licença MIT).
-- Fonte padrão do Pygame. Nenhuma imagem, som ou fonte externa foi usada até agora: tudo é desenhado com formas geométricas.
+- Fonte padrão do Pygame. Nenhuma imagem ou fonte externa foi usada: tudo é desenhado com formas geométricas.
+- O arquivo `assets/imagens/spritesheet.bmp` e o módulo `src/sprites.py` vieram do template da disciplina e não são usados pelo jogo.
 
 ## Divisão do trabalho
 
 | Integrante | Frente |
 |------------|--------|
-| Arthur Filipe Silva Dornas | Repositório, documentação e interface das melhorias (menu, posicionamento manual, sons) |
-| Diego Emanuel Oliveira Marques | Regras do tabuleiro e CPU (`src/tabuleiro.py`, `src/cpu.py`) |
-| Wyatt Nicolas Sperber Lopes de Carvalho | Protótipo, Radar IA, pontuação e dados (`src/jogo.py`, `src/assistente.py`, `src/funcoes.py`, `src/dados.py`, `tests/`) |
+| Arthur Filipe Silva Dornas | Repositório, organização da documentação e divisão de tarefas até o PC02 |
+| Diego Emanuel Oliveira Marques | Regras do tabuleiro e CPU (`src/tabuleiro.py`, `src/cpu.py`): CPU nível médio e posicionamento manual. Versão final: sons e feedback visual |
+| Wyatt Nicolas Sperber Lopes de Carvalho | Protótipo e loop principal, Radar IA, pontuação e dados (`src/jogo.py`, `src/assistente.py`, `src/funcoes.py`, `src/dados.py`, `tests/`). Versão final: menu, "Como jogar", IA explicável, relatório de confiabilidade e ranking com dificuldade |
 
-O detalhamento (o que cada um entregou e as próximas tarefas) está na seção 18 de `docs/proposta.MD`.
+O detalhamento está na seção 18 de `docs/proposta.MD`.
 
 ## Andamento
 
 - [x] Proposta inicial (`docs/proposta.MD`)
-- [x] **PC02 (Semana 2 – protótipo executável):** janela do Pygame, loop principal, controles (mouse, ESPAÇO, V, R, ESC), tabuleiros, tiros, CPU, Radar IA com sonar e penalidade (mecânica temática), vitória/derrota, recorde e testes com `pytest`
-- [x] Ranking com nome do jogador (top 5 em arquivo)
-- [x] Equilíbrio da IA: confiança superconfiante, histórico de acertos visível e sonar extra ao afundar navio
-- [x] Posicionamento manual dos navios (prévia verde/vermelha, girar, desfazer, automático)
-- [x] CPU nível médio (escolhida com `D` na tela de posicionamento)
-- [x] Testes da CPU média, do posicionamento manual e do fluxo da partida (63 testes)
-- [ ] **Versão final:** menu inicial e tela "Como jogar" (Arthur)
+- [x] **PC02 (protótipo executável):** janela do Pygame, loop principal, tabuleiros, tiros, CPU, Radar IA com sonar e penalidade, vitória/derrota, recorde, ranking com nome e testes
+- [x] Posicionamento manual dos navios e CPU nível médio
+- [x] **Versão final:** menu inicial, tela "Como jogar" e tela de ranking
+- [x] **Versão final:** IA explicável (motivo de cada sugestão) e relatório de acerto da IA por faixa de confiança
+- [x] **Versão final:** ranking com a dificuldade da partida
 - [ ] **Versão final:** sons e feedback visual (Diego)
-- [ ] **Versão final:** IA explicável e relatório de confiabilidade da IA (Wyatt)

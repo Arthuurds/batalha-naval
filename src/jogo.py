@@ -20,12 +20,15 @@ from src.tabuleiro import (
 )
 from src.assistente import (
     gerar_sugestao, verificar_sugestao, sonar_apos_tiro,
-    criar_historico_ia, registrar_revelacao, taxa_acerto_ia,
+    criar_historico_ia, registrar_revelacao, taxa_acerto_ia, relatorio_por_faixa,
 )
 from src.cpu import escolher_tiro, FACIL, MEDIO
 from src.funcoes import (
     calcular_pontos, pontos_do_tiro, pixel_para_casa, nome_da_casa, calcular_precisao,
     limpar_nome,
+)
+from src.menu import (
+    criar_menu, processar_evento_menu, desenhar_menu, atualizar_dados, NOMES_DIFICULDADE,
 )
 from src.dados import (
     salvar_recorde, carregar_recorde,
@@ -33,7 +36,6 @@ from src.dados import (
 )
 
 TAMANHO_MAXIMO_NOME = 12
-NOMES_DIFICULDADE = {FACIL: "Fácil", MEDIO: "Médio"}
 
 
 # ---------------------------------------------------------------------------
@@ -118,7 +120,8 @@ def salvar_nome_no_ranking(estado):
     precisao = calcular_precisao(stats["acertos"], stats["tiros"])
     nome = limpar_nome(estado["nome"], TAMANHO_MAXIMO_NOME)
     estado["ranking"] = inserir_no_ranking(estado["ranking"], nome, estado["pontos"],
-                                           precisao, TAMANHO_RANKING)
+                                           precisao, TAMANHO_RANKING,
+                                           NOMES_DIFICULDADE[estado["dificuldade"]])
     salvar_ranking(CAMINHO_RANKING, estado["ranking"])
     estado["digitando_nome"] = False
 
@@ -144,7 +147,7 @@ def jogada_do_jogador(estado, casa, agora):
         stats["seguiu_ia"] += 1
         # Se o jogador ainda não tinha verificado, o tiro revela se a IA estava certa.
         if not ia_verificada:
-            registrar_revelacao(estado["historico_ia"], resultado != "agua")
+            registrar_revelacao(estado["historico_ia"], resultado != "agua", sugestao["confianca"])
 
     ganho = pontos_do_tiro(resultado, seguiu_ia, ia_verificada,
                            PONTOS_ACERTO, PONTOS_AFUNDAR, PENALIDADE_IA_ERRADA)
@@ -216,7 +219,8 @@ def usar_sonar(estado):
         estado["mensagem"] = "Essa sugestão já foi verificada."
     elif resultado in ("confirmada", "desmentida"):
         estado["estatisticas"]["sonar_usado"] += 1
-        registrar_revelacao(estado["historico_ia"], resultado == "confirmada")
+        registrar_revelacao(estado["historico_ia"], resultado == "confirmada",
+                            estado["sugestao"]["confianca"])
         casa = estado["sugestao"]["casa"]
         texto_casa = nome_da_casa(casa[0], casa[1], LETRAS)
         if resultado == "confirmada":
@@ -232,7 +236,7 @@ def usar_sonar(estado):
 # ---------------------------------------------------------------------------
 
 def processar_evento(estado, evento, agora):
-    """Trata um evento do Pygame. Retorna False quando o jogo deve fechar."""
+    """Trata um evento da partida. Retorna False quando o jogador quer voltar ao menu (ESC)."""
     if evento.type == pygame.QUIT:
         return False
 
@@ -271,7 +275,7 @@ def processar_evento(estado, evento, agora):
 
 
 def tratar_posicionamento(estado, evento):
-    """Trata os controles da fase de posicionamento. Retorna False se o jogador apertar ESC."""
+    """Trata os controles da fase de posicionamento. Retorna False se o jogador apertar ESC (menu)."""
     tabuleiro = estado["tab_jogador"]
     posicionamento = estado["posicionamento"]
 
@@ -314,7 +318,7 @@ def tratar_posicionamento(estado, evento):
 
 
 def tratar_digitacao(estado, evento):
-    """Trata a digitação do nome para o ranking. Retorna False se o jogador apertar ESC."""
+    """Trata a digitação do nome para o ranking. Retorna False se o jogador apertar ESC (menu)."""
     if evento.type == pygame.TEXTINPUT:
         # Ignora espaços no começo (ex.: o ESPAÇO do último tiro também gera texto).
         if estado["nome"] == "" and evento.text.isspace():
@@ -444,15 +448,15 @@ def desenhar_painel(tela, fontes, estado):
         escrever(tela, fontes["normal"],
                  f"Radar IA sugere {casa} com {sugestao['confianca']}% de confiança",
                  AMARELO, 40, y)
+        # Transparência: a IA explica o motivo da sugestão
+        escrever(tela, fontes["pequena"], f"Motivo: {sugestao['motivo']}", CINZA, 40, y + 24)
         if sugestao["verificada"]:
             texto, cor = ("Sonar: CONFIRMADA", VERDE) if sugestao["correta"] else ("Sonar: DESMENTIDA", VERMELHO)
         else:
-            texto, cor = "Sugestão não verificada", CINZA
-        escrever(tela, fontes["pequena"], texto, cor, 40, y + 24)
+            texto, cor = "Não verificada", CINZA
+        escrever(tela, fontes["pequena"], texto, cor, 300, y + 24)
     elif estado["vez"] == "cpu":
         escrever(tela, fontes["normal"], "Vez da CPU...", CINZA, 40, y)
-
-    escrever(tela, fontes["pequena"], f"Sonar restante: {estado['verificacoes']}", LARANJA, 260, y + 24)
     escrever(tela, fontes["normal"], estado["mensagem"], BRANCO, 40, y + 50)
     escrever(tela, fontes["normal"], estado["mensagem_cpu"], CINZA, 40, y + 76)
 
@@ -470,11 +474,13 @@ def desenhar_painel(tela, fontes, estado):
     else:
         texto_ia = f"Histórico da IA: {historico['corretas']}/{historico['reveladas']} certas ({taxa}%)"
     escrever(tela, fontes["pequena"], texto_ia, AMARELO, x, y + 76)
-    escrever(tela, fontes["pequena"], f"CPU: {NOMES_DIFICULDADE[estado['dificuldade']]}", CINZA, x, y + 50)
+    escrever(tela, fontes["pequena"],
+             f"CPU: {NOMES_DIFICULDADE[estado['dificuldade']]}     Sonar restante: {estado['verificacoes']}",
+             LARANJA, x, y + 50)
 
     # Controles
     escrever(tela, fontes["pequena"],
-             "Clique: atirar   |   ESPAÇO: seguir a IA   |   V: verificar com sonar   |   ESC: sair",
+             "Clique: atirar   |   ESPAÇO: seguir a IA   |   V: verificar com sonar   |   ESC: menu",
              CINZA, LARGURA_TELA // 2, ALTURA_TELA - 26, True)
 
 
@@ -521,7 +527,7 @@ def desenhar_painel_posicionamento(tela, fontes, estado):
              "Clique: colocar navio   |   R ou clique direito: girar   |   A: automático",
              CINZA, LARGURA_TELA // 2, ALTURA_TELA - 46, True)
     escrever(tela, fontes["pequena"],
-             "BACKSPACE: desfazer   |   D: dificuldade   |   ENTER: começar   |   ESC: sair",
+             "BACKSPACE: desfazer   |   D: dificuldade   |   ENTER: começar   |   ESC: menu",
              CINZA, LARGURA_TELA // 2, ALTURA_TELA - 26, True)
 
 
@@ -548,16 +554,26 @@ def desenhar_fim(tela, fontes, estado):
         f"Você seguiu a IA {stats['seguiu_ia']} vezes e ela errou {stats['ia_errou']} delas.",
         f"Acerto real da IA nas sugestões reveladas: {texto_taxa}   |   Sonar usado: {stats['sonar_usado']}",
     ]
-    y = 110
+    y = 104
     for linha in linhas:
         escrever(tela, fontes["normal"], linha, BRANCO, centro, y, True)
-        y += 28
+        y += 26
+
+    # Relatório de confiabilidade: o que a IA prometeu x o que ela entregou
+    partes = []
+    for faixa, reveladas, corretas, taxa in relatorio_por_faixa(estado["historico_ia"]):
+        if taxa is None:
+            partes.append(f"{faixa}: -")
+        else:
+            partes.append(f"{faixa}: {corretas}/{reveladas} ({taxa}%)")
+    escrever(tela, fontes["pequena"], "Acerto real da IA por confiança anunciada:", LARANJA, centro, y + 2, True)
+    escrever(tela, fontes["pequena"], "     ".join(partes), BRANCO, centro, y + 20, True)
 
     escrever(tela, fontes["normal"],
              "Lembre-se: confiança alta não garante resposta certa. Verifique!",
-             AMARELO, centro, y + 10, True)
+             AMARELO, centro, y + 44, True)
 
-    y = 270
+    y = 280
     if estado["digitando_nome"]:
         escrever(tela, fontes["titulo"], "Você entrou no ranking!", VERDE, centro, y, True)
         escrever(tela, fontes["normal"], "Digite seu nome e aperte ENTER:", BRANCO, centro, y + 50, True)
@@ -566,17 +582,19 @@ def desenhar_fim(tela, fontes, estado):
         pygame.draw.rect(tela, AZUL_MAR, caixa)
         pygame.draw.rect(tela, BRANCO, caixa, 2)
         escrever(tela, fontes["titulo"], estado["nome"] + "_", BRANCO, centro, y + 86, True)
-        escrever(tela, fontes["pequena"], "ESC: sair sem salvar", CINZA, centro, ALTURA_TELA - 40, True)
+        escrever(tela, fontes["pequena"], "ESC: voltar ao menu sem salvar", CINZA, centro, ALTURA_TELA - 40, True)
         return
 
     escrever(tela, fontes["normal"], f"RANKING (top {TAMANHO_RANKING})", LARANJA, centro, y, True)
     if not estado["ranking"]:
         escrever(tela, fontes["normal"], "Ainda não há resultados.", CINZA, centro, y + 30, True)
     for posicao, item in enumerate(estado["ranking"], start=1):
-        texto = f"{posicao}º  {item['nome']:<12}  {item['pontos']:>4} pts   {item['precisao']:>3}%"
+        texto = f"{posicao}º  {item['nome']}  -  {item['pontos']} pts  -  {item['precisao']}%"
+        if item["dificuldade"] != "-":
+            texto += f"  -  {item['dificuldade']}"
         escrever(tela, fontes["normal"], texto, BRANCO, centro, y + 6 + posicao * 28, True)
 
-    escrever(tela, fontes["normal"], "R: jogar de novo    ESC: sair", CINZA, centro, ALTURA_TELA - 50, True)
+    escrever(tela, fontes["normal"], "R: jogar de novo    ESC: menu", CINZA, centro, ALTURA_TELA - 50, True)
 
 
 def desenhar(tela, fontes, estado):
@@ -610,14 +628,16 @@ def desenhar(tela, fontes, estado):
 # ---------------------------------------------------------------------------
 
 def executar_jogo():
-    """Executa o loop principal do jogo."""
+    """Executa o loop principal: alterna entre o menu e a partida."""
     pygame.init()
     tela = pygame.display.set_mode((LARGURA_TELA, ALTURA_TELA))
     pygame.display.set_caption(TITULO_JOGO)
     relogio = pygame.time.Clock()
     fontes = carregar_fontes()
 
-    estado = novo_estado(carregar_recorde(CAMINHO_RECORDE))
+    menu = criar_menu()
+    estado = None
+    modo = "menu"          # "menu" ou "partida"
     rodando = True
 
     # Loop principal: processa entrada, atualiza estado e desenha a cena.
@@ -626,17 +646,33 @@ def executar_jogo():
         agora = pygame.time.get_ticks()
 
         for evento in pygame.event.get():
-            if not processar_evento(estado, evento, agora):
+            if evento.type == pygame.QUIT:
                 rodando = False
+            elif modo == "menu":
+                acao = processar_evento_menu(menu, evento)
+                if acao == "sair":
+                    rodando = False
+                elif acao == "jogar":
+                    estado = novo_estado(carregar_recorde(CAMINHO_RECORDE), menu["dificuldade"])
+                    modo = "partida"
+            elif not processar_evento(estado, evento, agora):
+                # ESC durante a partida: volta ao menu, mantendo a dificuldade escolhida.
+                menu["dificuldade"] = estado["dificuldade"]
+                menu["tela"] = "menu"
+                atualizar_dados(menu)
+                modo = "menu"
 
-        atualizar(estado, agora)
+        if modo == "partida":
+            atualizar(estado, agora)
+            # Informações também na barra de título da janela
+            pygame.display.set_caption(
+                f"{TITULO_JOGO} | Pontos: {estado['pontos']} | Recorde: {estado['recorde']}"
+            )
+            desenhar(tela, fontes, estado)
+        else:
+            pygame.display.set_caption(TITULO_JOGO)
+            desenhar_menu(tela, fontes, menu)
 
-        # Informações também na barra de título da janela
-        pygame.display.set_caption(
-            f"{TITULO_JOGO} | Pontos: {estado['pontos']} | Recorde: {estado['recorde']}"
-        )
-
-        desenhar(tela, fontes, estado)
         pygame.display.flip()
 
     pygame.quit()
