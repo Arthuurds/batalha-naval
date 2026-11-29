@@ -8,18 +8,21 @@ from src.config import (
     CHANCE_ACERTO_IA, VERIFICACOES_POR_PARTIDA,
     PONTOS_ACERTO, PONTOS_AFUNDAR, PENALIDADE_IA_ERRADA, ESPERA_CPU_MS,
     BRANCO, CINZA, AZUL_MAR, AZUL_LINHA, AZUL_FUNDO, CINZA_NAVIO,
-    VERMELHO, VERMELHO_ESCURO, AMARELO, VERDE, LARANJA,
+    VERMELHO, VERMELHO_ESCURO, AMARELO, VERDE, LARANJA, VERDE_PREVIA, VERMELHO_PREVIA,
     CAMINHO_RECORDE, CAMINHO_RANKING, TAMANHO_RANKING,
 )
 from src.tabuleiro import (
     criar_tabuleiro, posicionar_frota_aleatoria, atirar, frota_destruida,
     navios_restantes, tem_navio, casa_de_navio_afundado,
+    criar_posicionamento, posicionamento_concluido, navio_atual, girar_navio,
+    previa_posicionamento, confirmar_posicionamento, desfazer_posicionamento,
+    completar_aleatorio,
 )
 from src.assistente import (
     gerar_sugestao, verificar_sugestao, sonar_apos_tiro,
     criar_historico_ia, registrar_revelacao, taxa_acerto_ia,
 )
-from src.cpu import escolher_tiro_cpu
+from src.cpu import escolher_tiro, FACIL, MEDIO
 from src.funcoes import (
     calcular_pontos, pontos_do_tiro, pixel_para_casa, nome_da_casa, calcular_precisao,
     limpar_nome,
@@ -30,23 +33,29 @@ from src.dados import (
 )
 
 TAMANHO_MAXIMO_NOME = 12
+NOMES_DIFICULDADE = {FACIL: "Fácil", MEDIO: "Médio"}
 
 
 # ---------------------------------------------------------------------------
 # Estado da partida
 # ---------------------------------------------------------------------------
 
-def novo_estado(recorde):
-    """Cria o dicionário com todo o estado de uma nova partida."""
+def novo_estado(recorde, dificuldade=FACIL):
+    """Cria o dicionário com todo o estado de uma nova partida.
+
+    A partida começa na fase de posicionamento: o jogador coloca seus navios
+    (a frota da CPU já é posicionada aleatoriamente).
+    """
     tab_jogador = criar_tabuleiro()
     tab_cpu = criar_tabuleiro()
-    posicionar_frota_aleatoria(tab_jogador, FROTA)
     posicionar_frota_aleatoria(tab_cpu, FROTA)
 
     estado = {
         "tab_jogador": tab_jogador,
         "tab_cpu": tab_cpu,
-        "vez": "jogador",            # "jogador", "cpu" ou "fim"
+        "vez": "posicionando",       # "posicionando", "jogador", "cpu" ou "fim"
+        "posicionamento": criar_posicionamento(FROTA),
+        "dificuldade": dificuldade,  # FACIL ou MEDIO (tecla D na fase de posicionamento)
         "resultado": None,           # "vitoria" ou "derrota" quando a partida acaba
         "momento_cpu": 0,            # instante (ms) em que a CPU vai atirar
         "sugestao": None,            # sugestão atual do Radar IA
@@ -56,7 +65,7 @@ def novo_estado(recorde):
         "pontos": 0,
         "recorde": recorde,
         "novo_recorde": False,
-        "mensagem": "Sua vez! Clique no tabuleiro inimigo para atirar.",
+        "mensagem": "Posicione sua frota no tabuleiro da esquerda.",
         "mensagem_cpu": "",
         "historico_ia": criar_historico_ia(),   # transparência: acertos da IA revelados
         "ranking": carregar_ranking(CAMINHO_RANKING),
@@ -70,8 +79,17 @@ def novo_estado(recorde):
             "sonar_usado": 0,
         },
     }
-    nova_sugestao(estado)
     return estado
+
+
+def iniciar_batalha(estado):
+    """Sai da fase de posicionamento e começa a batalha (se a frota estiver completa)."""
+    if not posicionamento_concluido(estado["posicionamento"]):
+        estado["mensagem"] = "Ainda faltam navios para posicionar."
+        return
+    estado["vez"] = "jogador"
+    estado["mensagem"] = "Sua vez! Clique no tabuleiro inimigo para atirar."
+    nova_sugestao(estado)
 
 
 def nova_sugestao(estado):
@@ -165,7 +183,7 @@ def jogada_do_jogador(estado, casa, agora):
 
 def jogada_da_cpu(estado):
     """Executa o tiro da CPU no tabuleiro do jogador."""
-    casa = escolher_tiro_cpu(estado["tab_jogador"])
+    casa = escolher_tiro(estado["tab_jogador"], estado["dificuldade"])
     if casa is None:
         return
 
@@ -222,13 +240,18 @@ def processar_evento(estado, evento, agora):
     if estado["digitando_nome"]:
         return tratar_digitacao(estado, evento)
 
+    # Antes da batalha: o jogador posiciona a frota.
+    if estado["vez"] == "posicionando":
+        return tratar_posicionamento(estado, evento)
+
     if evento.type == pygame.KEYDOWN:
         if evento.key == pygame.K_ESCAPE:
             return False
 
         if estado["vez"] == "fim" and evento.key == pygame.K_r:
+            dificuldade = estado["dificuldade"]
             estado.clear()
-            estado.update(novo_estado(carregar_recorde(CAMINHO_RECORDE)))
+            estado.update(novo_estado(carregar_recorde(CAMINHO_RECORDE), dificuldade))
             return True
 
         if estado["vez"] == "jogador":
@@ -244,6 +267,49 @@ def processar_evento(estado, evento, agora):
             if casa is not None:
                 jogada_do_jogador(estado, casa, agora)
 
+    return True
+
+
+def tratar_posicionamento(estado, evento):
+    """Trata os controles da fase de posicionamento. Retorna False se o jogador apertar ESC."""
+    tabuleiro = estado["tab_jogador"]
+    posicionamento = estado["posicionamento"]
+
+    if evento.type == pygame.MOUSEBUTTONDOWN:
+        if evento.button == 3:                       # clique direito gira o navio
+            girar_navio(posicionamento)
+        elif evento.button == 1:
+            casa = pixel_para_casa(evento.pos[0], evento.pos[1], ORIGEM_JOGADOR,
+                                   TAMANHO_CASA, TAMANHO_TABULEIRO)
+            if casa is not None and not posicionamento_concluido(posicionamento):
+                nome, _ = navio_atual(posicionamento)
+                if confirmar_posicionamento(tabuleiro, posicionamento, casa[0], casa[1]):
+                    estado["mensagem"] = f"{nome} posicionado."
+                else:
+                    estado["mensagem"] = "Posição inválida: o navio sai do tabuleiro ou fica em cima de outro."
+
+    elif evento.type == pygame.KEYDOWN:
+        if evento.key == pygame.K_ESCAPE:
+            return False
+        if evento.key == pygame.K_r:
+            girar_navio(posicionamento)
+        elif evento.key == pygame.K_a:
+            completar_aleatorio(tabuleiro, posicionamento)
+            estado["mensagem"] = "Navios restantes posicionados automaticamente."
+        elif evento.key == pygame.K_BACKSPACE:
+            if desfazer_posicionamento(tabuleiro, posicionamento):
+                estado["mensagem"] = "Último navio removido."
+        elif evento.key == pygame.K_d:
+            if estado["dificuldade"] == FACIL:
+                estado["dificuldade"] = MEDIO
+            else:
+                estado["dificuldade"] = FACIL
+            estado["mensagem"] = f"Dificuldade da CPU: {NOMES_DIFICULDADE[estado['dificuldade']]}."
+        elif evento.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+            iniciar_batalha(estado)
+
+    if posicionamento_concluido(posicionamento) and estado["vez"] == "posicionando":
+        estado["mensagem"] = "Frota pronta! Aperte ENTER para começar (BACKSPACE desfaz)."
     return True
 
 
@@ -404,10 +470,58 @@ def desenhar_painel(tela, fontes, estado):
     else:
         texto_ia = f"Histórico da IA: {historico['corretas']}/{historico['reveladas']} certas ({taxa}%)"
     escrever(tela, fontes["pequena"], texto_ia, AMARELO, x, y + 76)
+    escrever(tela, fontes["pequena"], f"CPU: {NOMES_DIFICULDADE[estado['dificuldade']]}", CINZA, x, y + 50)
 
     # Controles
     escrever(tela, fontes["pequena"],
              "Clique: atirar   |   ESPAÇO: seguir a IA   |   V: verificar com sonar   |   ESC: sair",
+             CINZA, LARGURA_TELA // 2, ALTURA_TELA - 26, True)
+
+
+def desenhar_previa(tela, estado):
+    """Desenha a "sombra" do navio da vez sob o mouse: verde se cabe, vermelha se não cabe."""
+    x, y = pygame.mouse.get_pos()
+    casa = pixel_para_casa(x, y, ORIGEM_JOGADOR, TAMANHO_CASA, TAMANHO_TABULEIRO)
+    if casa is None:
+        return
+
+    casas, valido = previa_posicionamento(estado["tab_jogador"], estado["posicionamento"],
+                                          casa[0], casa[1])
+    cor = VERDE_PREVIA if valido else VERMELHO_PREVIA
+    for linha, coluna in casas:
+        ret = retangulo_da_casa(ORIGEM_JOGADOR, linha, coluna)
+        pygame.draw.rect(tela, cor, ret)
+        pygame.draw.rect(tela, BRANCO, ret, 1)
+
+
+def desenhar_painel_posicionamento(tela, fontes, estado):
+    """Desenha as instruções da fase de posicionamento abaixo dos tabuleiros."""
+    posicionamento = estado["posicionamento"]
+    y = 448
+
+    atual = navio_atual(posicionamento)
+    if atual is None:
+        escrever(tela, fontes["normal"], "Frota completa!", VERDE, 40, y)
+    else:
+        nome, tamanho = atual
+        sentido = "horizontal" if posicionamento["horizontal"] else "vertical"
+        escrever(tela, fontes["normal"], f"Posicione o {nome} ({tamanho} casas) - {sentido}",
+                 AMARELO, 40, y)
+
+    escrever(tela, fontes["pequena"],
+             f"Dificuldade da CPU: {NOMES_DIFICULDADE[estado['dificuldade']]}  (D para trocar)",
+             LARANJA, 40, y + 24)
+    escrever(tela, fontes["normal"], estado["mensagem"], BRANCO, 40, y + 50)
+
+    colocados = posicionamento["indice"]
+    escrever(tela, fontes["normal"], f"Navios: {colocados} de {len(posicionamento['frota'])}",
+             BRANCO, 560, y)
+
+    escrever(tela, fontes["pequena"],
+             "Clique: colocar navio   |   R ou clique direito: girar   |   A: automático",
+             CINZA, LARGURA_TELA // 2, ALTURA_TELA - 46, True)
+    escrever(tela, fontes["pequena"],
+             "BACKSPACE: desfazer   |   D: dificuldade   |   ENTER: começar   |   ESC: sair",
              CINZA, LARGURA_TELA // 2, ALTURA_TELA - 26, True)
 
 
@@ -479,6 +593,12 @@ def desenhar(tela, fontes, estado):
 
     desenhar_tabuleiro(tela, fontes, estado["tab_jogador"], ORIGEM_JOGADOR, True)
     desenhar_tabuleiro(tela, fontes, estado["tab_cpu"], ORIGEM_CPU, False, estado)
+
+    if estado["vez"] == "posicionando":
+        desenhar_previa(tela, estado)
+        desenhar_painel_posicionamento(tela, fontes, estado)
+        return
+
     desenhar_painel(tela, fontes, estado)
 
     if estado["vez"] == "fim":

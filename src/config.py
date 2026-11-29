@@ -47,6 +47,8 @@ VERMELHO_ESCURO = (120, 20, 20)
 AMARELO = (250, 210, 60)
 VERDE = (70, 200, 110)
 LARANJA = (245, 150, 50)
+VERDE_PREVIA = (60, 160, 90)      # sombra do navio em posição válida
+VERMELHO_PREVIA = (170, 60, 60)   # sombra do navio em posição inválida
 
 # --- Arquivos ---
 CAMINHO_RECORDE = "data/recorde.txt"

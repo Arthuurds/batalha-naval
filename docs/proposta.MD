@@ -35,7 +35,7 @@ Proposta do grupo para o projeto final, desenvolvido com **Python e Pygame**.
 
 **Descrição:**
 
-> A tela mostra dois tabuleiros 10×10: à esquerda, a frota do jogador; à direita, o tabuleiro da CPU, com os navios escondidos. As frotas são posicionadas automaticamente. Na sua vez, o jogador clica em uma casa do tabuleiro inimigo para atirar, ou segue a sugestão do Radar IA, destacada em amarelo com o percentual de confiança. Antes de atirar, ele pode usar o sonar para conferir se a sugestão está certa. Depois a CPU atira no tabuleiro do jogador. Cada tiro mostra se foi água, acerto ou se o navio afundou.
+> A tela mostra dois tabuleiros 10×10: à esquerda, a frota do jogador; à direita, o tabuleiro da CPU, com os navios escondidos. Antes da batalha, o jogador posiciona seus navios com o mouse (ou automaticamente) e escolhe a dificuldade da CPU (fácil ou médio). Na sua vez, o jogador clica em uma casa do tabuleiro inimigo para atirar, ou segue a sugestão do Radar IA, destacada em amarelo com o percentual de confiança. Antes de atirar, ele pode usar o sonar para conferir se a sugestão está certa. Depois a CPU atira no tabuleiro do jogador. Cada tiro mostra se foi água, acerto ou se o navio afundou.
 
 ## 6. Objetivo do jogador
 
@@ -74,7 +74,7 @@ Proposta do grupo para o projeto final, desenvolvido com **Python e Pygame**.
 
 **Controles:**
 
-> Clique esquerdo no tabuleiro inimigo: atirar. ESPAÇO: atirar na casa sugerida pela IA. V: verificar a sugestão com o sonar. R: jogar de novo (na tela final). ESC: sair.
+> Posicionamento: clique esquerdo para colocar o navio, R ou clique direito para girar, A para completar automaticamente, BACKSPACE para desfazer, D para trocar a dificuldade e ENTER para começar. Batalha: clique esquerdo no tabuleiro inimigo para atirar, ESPAÇO para atirar na casa sugerida pela IA e V para verificar a sugestão com o sonar. R: jogar de novo (na tela final). ESC: sair.
 
 ## 12. Principais dificuldades esperadas
 
@@ -90,8 +90,8 @@ Proposta do grupo para o projeto final, desenvolvido com **Python e Pygame**.
 
 ## 14. Possíveis melhorias, caso haja tempo
 
-- Melhoria 1: Posicionamento manual dos navios com o mouse (tecla R para girar). *A lógica já está em `src/tabuleiro.py`; falta a tela no jogo.*
-- Melhoria 2: CPU nível médio, que ataca as casas vizinhas depois de um acerto, e escolha de dificuldade em um menu inicial. *A lógica da CPU média já está em `src/cpu.py`; falta o menu.*
+- Melhoria 1: Posicionamento manual dos navios com o mouse (tecla R para girar). *Implementada.*
+- Melhoria 2: CPU nível médio, que ataca as casas vizinhas depois de um acerto, e escolha de dificuldade em um menu inicial. *CPU média implementada (escolhida com a tecla D); o menu inicial fica para a versão final.*
 - Melhoria 3: Sons de tiro e explosão. (O ranking com nome em `data/ranking.txt` já foi implementado.)
 
 ## 15. Organização inicial do código
@@ -101,12 +101,12 @@ Proposta do grupo para o projeto final, desenvolvido com **Python e Pygame**.
 | `main.py` | Ponto de entrada (`python main.py`). |
 | `src/config.py` | Constantes: tela, tabuleiro, frota, regras da IA, pontuação, cores e caminhos. |
 | `src/jogo.py` | Loop principal do Pygame: eventos, atualização do estado e desenho. |
-| `src/tabuleiro.py` | Regras do tabuleiro: posicionar navios, atirar, navio afundado e fim de jogo. |
+| `src/tabuleiro.py` | Regras do tabuleiro: posicionar navios, atirar, navio afundado, fim de jogo e posicionamento manual. |
 | `src/assistente.py` | Radar IA simulado: sugestão, confiança, sonar e histórico de acertos da IA. |
 | `src/cpu.py` | Escolha do tiro da CPU (fácil: aleatório; médio: ataca vizinhas após acerto). |
 | `src/funcoes.py` | Funções auxiliares: pontuação, conversão de clique em casa e precisão. |
 | `src/dados.py` | Leitura e gravação do recorde e do ranking em arquivo. |
-| `tests/` | Testes com `pytest` das funções de lógica. |
+| `tests/` | Testes com `pytest` das funções de lógica e do fluxo da partida. |
 
 Estruturas de dados usadas: matriz (lista de listas) para o tabuleiro, dicionários para o tabuleiro, os navios, a sugestão da IA e o estado da partida, tuplas para as coordenadas, conjuntos para tiros e acertos, e lista de tuplas para a frota.
 
@@ -126,6 +126,6 @@ O trabalho foi dividido em três frentes, uma por integrante. A integração é 
 
 | Integrante | Frente | Arquivos principais | Entregue até o PC02 | Próximas tarefas |
 |------------|--------|---------------------|---------------------|------------------|
-| Arthur Filipe Silva Dornas | Repositório, documentação e interface das melhorias | `README.md`, `docs/`, READMEs das pastas | Criação do repositório a partir do template, proposta e README atualizados para o PC02, organização da divisão de tarefas | Menu inicial com escolha de dificuldade, tela de posicionamento manual no `jogo.py`, sons de tiro e explosão |
-| Diego Emanuel Oliveira Marques | Regras do tabuleiro e CPU | `src/tabuleiro.py`, `src/cpu.py` | CPU nível médio (ataca vizinhas após acerto) e lógica do posicionamento manual (girar, desfazer, completar aleatório) | Testes da CPU média e do posicionamento manual |
-| Wyatt Nicolas Sperber Lopes de Carvalho | Protótipo, Radar IA, pontuação e dados | `src/jogo.py`, `src/assistente.py`, `src/funcoes.py`, `src/dados.py`, `tests/` | Janela e loop principal, Radar IA com sonar e penalidade, histórico da IA, ranking com nome, equilíbrio da IA, recorde e testes | Ajustes finais de equilíbrio da IA e testes |
+| Arthur Filipe Silva Dornas | Repositório, documentação e interface das melhorias | `README.md`, `docs/`, READMEs das pastas | Criação do repositório a partir do template, proposta e README atualizados para o PC02, organização da divisão de tarefas | **Versão final:** menu inicial (Jogar, Dificuldade, Ranking, Como jogar, Sair) e tela "Como jogar" com regras, controles e explicação do tema em `src/menu.py`; README e proposta finais |
+| Diego Emanuel Oliveira Marques | Regras do tabuleiro e CPU | `src/tabuleiro.py`, `src/cpu.py` | CPU nível médio (ataca vizinhas após acerto) e lógica do posicionamento manual (girar, desfazer, completar aleatório) | **Versão final:** sons (tiro, água, acerto, afundou, vitória, derrota) e feedback visual (último tiro destacado, navio afundado contornado, animação curta) em `src/efeitos.py` |
+| Wyatt Nicolas Sperber Lopes de Carvalho | Protótipo, Radar IA, pontuação e dados | `src/jogo.py`, `src/assistente.py`, `src/funcoes.py`, `src/dados.py`, `tests/` | Janela e loop principal, Radar IA com sonar e penalidade, histórico da IA, ranking com nome, equilíbrio da IA, recorde e testes | Integração do posicionamento manual e da dificuldade no `jogo.py`, com testes. **Versão final:** IA explicável (motivo de cada sugestão), relatório de acerto da IA por faixa de confiança e ranking com dificuldade |

@@ -17,7 +17,7 @@ Engenharia de Software – 1º período – Noturno.
 
 ## Descrição do jogo
 
-Uma Batalha Naval contra o computador. A tela mostra dois tabuleiros 10×10: à esquerda a sua frota, à direita a frota inimiga, escondida. Os lados se alternam disparando até que uma das frotas seja afundada.
+Uma Batalha Naval contra o computador. A tela mostra dois tabuleiros 10×10: à esquerda a sua frota, à direita a frota inimiga, escondida. Antes da batalha você posiciona seus navios com o mouse (ou automaticamente) e escolhe a dificuldade da CPU: **Fácil** (tiros aleatórios) ou **Médio** (depois de acertar, caça o navio pelas casas vizinhas). Depois os lados se alternam disparando até que uma das frotas seja afundada.
 
 O diferencial é o **Radar IA**. A cada turno, um assistente de IA simulado sugere uma casa (marcada em amarelo) e mostra um percentual de confiança. A sugestão **nem sempre está certa**. A IA é *superconfiante*: confiança maior indica uma chance um pouco maior de acerto, mas a chance real é sempre menor do que o percentual exibido. Você pode:
 
@@ -33,7 +33,7 @@ Afundar os 5 navios da CPU antes que ela afunde os seus, fazendo a maior pontua�
 
 ## Regras do jogo
 
-- Cada lado tem 5 navios: porta-aviões (5 casas), encouraçado (4), cruzador (3), submarino (3) e destróier (2), posicionados automaticamente.
+- Cada lado tem 5 navios: porta-aviões (5 casas), encouraçado (4), cruzador (3), submarino (3) e destróier (2). O jogador posiciona os seus; a CPU posiciona os dela aleatoriamente.
 - Os turnos se alternam, com um tiro por vez. Não é possível atirar duas vezes na mesma casa.
 - Acerto: **+10 pontos**. Afundar um navio: **+20 de bônus**.
 - Seguir a sugestão da IA **sem verificar** e cair na água: **−10 pontos**.
@@ -43,6 +43,19 @@ Afundar os 5 navios da CPU antes que ela afunde os seus, fazendo a maior pontua�
 - Se a pontuação entrar no top 5, você digita seu nome e o resultado vai para `data/ranking.txt` (desempate pela precisão).
 
 ## Controles
+
+**Antes da batalha (posicionamento):**
+
+| Ação | Comando |
+|------|---------|
+| Colocar navio | Clique esquerdo no seu tabuleiro |
+| Girar navio | `R` ou clique direito |
+| Posicionar o resto automaticamente | `A` |
+| Desfazer o último navio | `BACKSPACE` |
+| Trocar a dificuldade (Fácil/Médio) | `D` |
+| Começar a batalha | `ENTER` |
+
+**Durante a batalha:**
 
 | Ação | Comando |
 |------|---------|
@@ -60,9 +73,9 @@ Afundar os 5 navios da CPU antes que ela afunde os seus, fazendo a maior pontua�
 - `main.py`: ponto de entrada da aplicação.
 - `src/config.py`: constantes (tela, tabuleiro, frota, regras da IA, pontuação, cores, caminhos).
 - `src/jogo.py`: loop principal, eventos, atualização do estado e desenho.
-- `src/tabuleiro.py`: regras do tabuleiro (posicionar, atirar, afundar, fim de jogo).
+- `src/tabuleiro.py`: regras do tabuleiro (posicionar, atirar, afundar, fim de jogo) e posicionamento manual.
 - `src/assistente.py`: Radar IA simulado (sugestão, confiança superconfiante, sonar, histórico da IA).
-- `src/cpu.py`: jogadas da CPU.
+- `src/cpu.py`: jogadas da CPU (nível fácil e médio).
 - `src/funcoes.py`: funções auxiliares (pontuação, conversão de clique, precisão, nome do ranking).
 - `src/dados.py`: leitura e gravação do recorde e do ranking.
 - `src/sprites.py`: função do template para recortar sprites (ainda não usada).
@@ -110,6 +123,9 @@ O detalhamento (o que cada um entregou e as próximas tarefas) está na seção 
 - [x] **PC02 (Semana 2 – protótipo executável):** janela do Pygame, loop principal, controles (mouse, ESPAÇO, V, R, ESC), tabuleiros, tiros, CPU, Radar IA com sonar e penalidade (mecânica temática), vitória/derrota, recorde e testes com `pytest`
 - [x] Ranking com nome do jogador (top 5 em arquivo)
 - [x] Equilíbrio da IA: confiança superconfiante, histórico de acertos visível e sonar extra ao afundar navio
-- [ ] Posicionamento manual dos navios (lógica pronta em `src/tabuleiro.py`, falta a tela no jogo)
-- [ ] CPU nível médio (lógica pronta em `src/cpu.py`) e menu inicial para escolher a dificuldade
-- [ ] Sons
+- [x] Posicionamento manual dos navios (prévia verde/vermelha, girar, desfazer, automático)
+- [x] CPU nível médio (escolhida com `D` na tela de posicionamento)
+- [x] Testes da CPU média, do posicionamento manual e do fluxo da partida (63 testes)
+- [ ] **Versão final:** menu inicial e tela "Como jogar" (Arthur)
+- [ ] **Versão final:** sons e feedback visual (Diego)
+- [ ] **Versão final:** IA explicável e relatório de confiabilidade da IA (Wyatt)
