@@ -34,6 +34,11 @@ from src.dados import (
     salvar_recorde, carregar_recorde,
     carregar_ranking, salvar_ranking, entra_no_ranking, inserir_no_ranking,
 )
+from src.sons import carregar_sons, tocar_pendentes
+from src.efeitos import (
+    registrar_tiro, desenhar_contorno_afundados, desenhar_ultimo_tiro, desenhar_animacao,
+    aplicar_tremor,
+)
 
 TAMANHO_MAXIMO_NOME = 12
 
@@ -73,6 +78,9 @@ def novo_estado(recorde, dificuldade=FACIL):
         "ranking": carregar_ranking(CAMINHO_RANKING),
         "digitando_nome": False,                # True quando o jogador entra no ranking
         "nome": "",
+        "sons_pendentes": [],         # sons pedidos pela partida, tocados no loop principal
+        "ultimo_tiro_jogador": None,  # último tiro de cada lado (destaque e animação)
+        "ultimo_tiro_cpu": None,
         "estatisticas": {
             "tiros": 0,
             "acertos": 0,
@@ -103,6 +111,7 @@ def encerrar_partida(estado, resultado):
     """Finaliza a partida e salva o recorde, se for o caso."""
     estado["vez"] = "fim"
     estado["resultado"] = resultado
+    estado["sons_pendentes"].append(resultado)      # "vitoria" ou "derrota"
     if estado["pontos"] > estado["recorde"]:
         estado["recorde"] = estado["pontos"]
         estado["novo_recorde"] = True
@@ -140,6 +149,9 @@ def jogada_do_jogador(estado, casa, agora):
     if resultado in ("repetido", "invalido"):
         estado["mensagem"] = "Você já atirou nessa casa. Escolha outra."
         return
+
+    estado["ultimo_tiro_jogador"] = registrar_tiro(casa, resultado, agora)
+    estado["sons_pendentes"] += ["tiro", resultado]
 
     stats = estado["estatisticas"]
     stats["tiros"] += 1
@@ -184,13 +196,15 @@ def jogada_do_jogador(estado, casa, agora):
     estado["sugestao"] = None
 
 
-def jogada_da_cpu(estado):
+def jogada_da_cpu(estado, agora=0):
     """Executa o tiro da CPU no tabuleiro do jogador."""
     casa = escolher_tiro(estado["tab_jogador"], estado["dificuldade"])
     if casa is None:
         return
 
     resultado, nome_navio = atirar(estado["tab_jogador"], casa[0], casa[1])
+    estado["ultimo_tiro_cpu"] = registrar_tiro(casa, resultado, agora)
+    estado["sons_pendentes"] += ["tiro", resultado]
     texto_casa = nome_da_casa(casa[0], casa[1], LETRAS)
 
     if resultado == "agua":
@@ -339,7 +353,7 @@ def tratar_digitacao(estado, evento):
 def atualizar(estado, agora):
     """Atualiza o que depende do tempo: a CPU atira depois da espera."""
     if estado["vez"] == "cpu" and agora >= estado["momento_cpu"]:
-        jogada_da_cpu(estado)
+        jogada_da_cpu(estado, agora)
 
 
 # ---------------------------------------------------------------------------
@@ -597,6 +611,21 @@ def desenhar_fim(tela, fontes, estado):
     escrever(tela, fontes["normal"], "R: jogar de novo    ESC: menu", CINZA, centro, ALTURA_TELA - 50, True)
 
 
+def desenhar_efeitos(tela, estado, agora=None):
+    """Desenha o contorno dos navios inimigos afundados, o último tiro de cada lado
+    e a animação curta dos tiros recentes."""
+    if agora is None:
+        agora = pygame.time.get_ticks()
+    tiro_jogador = estado["ultimo_tiro_jogador"]
+    tiro_cpu = estado["ultimo_tiro_cpu"]
+    desenhar_contorno_afundados(tela, estado["tab_cpu"], ORIGEM_CPU)
+    desenhar_animacao(tela, tiro_jogador, ORIGEM_CPU, agora, estado["tab_cpu"])
+    desenhar_animacao(tela, tiro_cpu, ORIGEM_JOGADOR, agora, estado["tab_jogador"])
+    desenhar_ultimo_tiro(tela, tiro_jogador, ORIGEM_CPU, agora)
+    desenhar_ultimo_tiro(tela, tiro_cpu, ORIGEM_JOGADOR, agora)
+    aplicar_tremor(tela, (tiro_jogador, tiro_cpu), agora)
+
+
 def desenhar(tela, fontes, estado):
     """Desenha a cena completa."""
     tela.fill(AZUL_FUNDO)
@@ -617,6 +646,7 @@ def desenhar(tela, fontes, estado):
         desenhar_painel_posicionamento(tela, fontes, estado)
         return
 
+    desenhar_efeitos(tela, estado)
     desenhar_painel(tela, fontes, estado)
 
     if estado["vez"] == "fim":
@@ -634,6 +664,7 @@ def executar_jogo():
     pygame.display.set_caption(TITULO_JOGO)
     relogio = pygame.time.Clock()
     fontes = carregar_fontes()
+    sons = carregar_sons()      # dicionário vazio se o som falhar: o jogo segue em silêncio
 
     menu = criar_menu()
     estado = None
@@ -664,6 +695,7 @@ def executar_jogo():
 
         if modo == "partida":
             atualizar(estado, agora)
+            tocar_pendentes(sons, estado["sons_pendentes"])
             # Informações também na barra de título da janela
             pygame.display.set_caption(
                 f"{TITULO_JOGO} | Pontos: {estado['pontos']} | Recorde: {estado['recorde']}"
