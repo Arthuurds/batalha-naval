@@ -8,6 +8,8 @@
   - afundou: tudo isso mais forte, uma onda de choque ao longo do navio
     inteiro e um leve tremor da tela.
 
+- Tecla M: liga e desliga o som do jogo, com um aviso no canto da tela.
+
 As funções de cálculo (tempo da animação, partículas, limites do navio) não
 usam Pygame e são testadas com pytest. As funções desenhar_* usam Pygame.
 """
@@ -17,7 +19,7 @@ import random
 
 import pygame
 
-from src.config import TAMANHO_CASA, BRANCO, CIANO, LARANJA, VERMELHO, AMARELO
+from src.config import TAMANHO_CASA, BRANCO, CIANO, LARANJA, VERMELHO, AMARELO, CINZA, LARGURA_TELA
 
 # Quanto tempo (ms) dura a animação de cada tipo de tiro.
 DURACOES = {"agua": 650, "acerto": 750, "afundou": 1100}
@@ -286,3 +288,63 @@ def aplicar_tremor(tela, ultimos, agora):
             if dx or dy:
                 tela.scroll(dx, dy)
                 return
+
+
+# ---------------------------------------------------------------------------
+# Som ligado/desligado (tecla M)
+#
+# O estado do som é um dicionário {"ligado": True/False}. Ele fica fora da
+# partida, então continua igual no menu e entre uma partida e outra.
+# Os sons em si continuam no src/sons.py; aqui só decidimos se eles tocam.
+# ---------------------------------------------------------------------------
+
+def criar_audio(ligado=True):
+    """Cria o estado do som (começa ligado)."""
+    return {"ligado": ligado}
+
+
+def eh_tecla_de_som(evento):
+    """Indica se o evento é a tecla M sendo apertada."""
+    return evento.type == pygame.KEYDOWN and evento.key == pygame.K_m
+
+
+def alternar_som(audio):
+    """Liga ou desliga o som. Ao desligar, corta o que estiver tocando.
+
+    Retorna o novo estado (True = ligado).
+    """
+    audio["ligado"] = not audio["ligado"]
+    if not audio["ligado"]:
+        parar_sons()
+    return audio["ligado"]
+
+
+def parar_sons():
+    """Para todos os sons que estão tocando (não faz nada se o mixer não existir)."""
+    try:
+        if pygame.mixer.get_init():
+            pygame.mixer.stop()
+    except Exception:
+        pass
+
+
+def descartar_se_mudo(audio, pendentes):
+    """Com o som desligado, joga fora os sons pedidos pela partida (nada toca)."""
+    if not audio["ligado"]:
+        pendentes.clear()
+
+
+def texto_do_som(audio):
+    """Texto do aviso no canto da tela."""
+    if audio["ligado"]:
+        return "Som: ligado (M)"
+    return "Som: desligado (M)"
+
+
+def desenhar_indicador_som(tela, fonte, audio):
+    """Escreve no canto superior direito se o som está ligado ou desligado."""
+    cor = CINZA if audio["ligado"] else VERMELHO
+    imagem = fonte.render(texto_do_som(audio), True, cor)
+    retangulo = imagem.get_rect()
+    retangulo.topright = (LARGURA_TELA - 10, 8)
+    tela.blit(imagem, retangulo)
