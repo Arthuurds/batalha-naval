@@ -53,6 +53,7 @@ CIANO = (90, 220, 255)            # destaque do último tiro de cada lado
 
 # --- Arquivos ---
 CAMINHO_RECORDE = "data/recorde.txt"
+CAMINHO_SOM_LA_ELE = "assets/sons/la_ele.mp3"   # áudio da brincadeira do fim de partida
 CAMINHO_RANKING = "data/ranking.txt"
 TAMANHO_RANKING = 5             # quantos jogadores aparecem no ranking
 CAMINHO_SPRITES = "assets/imagens/spritesheet.bmp"

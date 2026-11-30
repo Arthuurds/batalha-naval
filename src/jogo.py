@@ -78,6 +78,8 @@ def novo_estado(recorde, dificuldade=FACIL):
         "ranking": carregar_ranking(CAMINHO_RANKING),
         "digitando_nome": False,                # True quando o jogador entra no ranking
         "nome": "",
+        "pergunta": None,             # brincadeira do fim: "melhor", "certeza" ou "la_ele"
+        "opcao_pergunta": 1,          # botão destacado na pergunta
         "sons_pendentes": [],         # sons pedidos pela partida, tocados no loop principal
         "ultimo_tiro_jogador": None,  # último tiro de cada lado (destaque e animação)
         "ultimo_tiro_cpu": None,
@@ -112,6 +114,8 @@ def encerrar_partida(estado, resultado):
     estado["vez"] = "fim"
     estado["resultado"] = resultado
     estado["sons_pendentes"].append(resultado)      # "vitoria" ou "derrota"
+    estado["pergunta"] = "melhor"
+    estado["opcao_pergunta"] = 1
     if estado["pontos"] > estado["recorde"]:
         estado["recorde"] = estado["pontos"]
         estado["novo_recorde"] = True
@@ -258,6 +262,12 @@ def processar_evento(estado, evento, agora):
     if estado["digitando_nome"]:
         return tratar_digitacao(estado, evento)
 
+    # Fim de partida: a brincadeira "Você quer tentar dar seu melhor?"
+    if estado["vez"] == "fim" and estado["pergunta"] is not None:
+        resposta = tratar_pergunta(estado, evento)
+        if resposta is not None:
+            return resposta
+
     # Antes da batalha: o jogador posiciona a frota.
     if estado["vez"] == "posicionando":
         return tratar_posicionamento(estado, evento)
@@ -267,9 +277,7 @@ def processar_evento(estado, evento, agora):
             return False
 
         if estado["vez"] == "fim" and evento.key == pygame.K_r:
-            dificuldade = estado["dificuldade"]
-            estado.clear()
-            estado.update(novo_estado(carregar_recorde(CAMINHO_RECORDE), dificuldade))
+            reiniciar_partida(estado)
             return True
 
         if estado["vez"] == "jogador":
@@ -286,6 +294,87 @@ def processar_evento(estado, evento, agora):
                 jogada_do_jogador(estado, casa, agora)
 
     return True
+
+
+def reiniciar_partida(estado):
+    """Começa uma nova partida mantendo a dificuldade."""
+    dificuldade = estado["dificuldade"]
+    estado.clear()
+    estado.update(novo_estado(carregar_recorde(CAMINHO_RECORDE), dificuldade))
+
+
+# Perguntas do fim de partida: textos e botões de cada etapa
+PERGUNTAS = {
+    "melhor": ("Você quer tentar dar seu melhor?", ["Não", "Sim"]),
+    "certeza": ("Tem certeza que quer dar o seu melhor?",
+                ["Sim (quero jogar)", "Sim (quero dar o meu melhor)"]),
+}
+
+
+def responder_pergunta(estado, indice):
+    """Aplica a resposta escolhida. Retorna False para voltar ao menu, True caso contrário."""
+    etapa = estado["pergunta"]
+    if etapa == "melhor":
+        if indice == 0:                      # Não -> volta ao menu
+            return False
+        estado["pergunta"] = "certeza"
+        estado["opcao_pergunta"] = 0
+    elif etapa == "certeza":
+        if indice == 0:                      # Sim (quero jogar)
+            reiniciar_partida(estado)
+        else:                                # Sim (quero dar o meu melhor) -> LÁ ELEEEE!!!!
+            estado["pergunta"] = "la_ele"
+            estado["sons_pendentes"].append("la_ele")
+    elif etapa == "la_ele":
+        reiniciar_partida(estado)
+    return True
+
+
+def retangulos_da_pergunta(estado):
+    """Retorna os pygame.Rect dos botões da pergunta atual (lado a lado, centralizados)."""
+    if estado["pergunta"] not in PERGUNTAS:
+        return []
+    _, opcoes = PERGUNTAS[estado["pergunta"]]
+    larguras = [150 if len(texto) < 6 else 20 + len(texto) * 10 for texto in opcoes]
+    espaco = 30
+    x = (LARGURA_TELA - sum(larguras) - espaco * (len(opcoes) - 1)) // 2
+    retangulos = []
+    for largura in larguras:
+        retangulos.append(pygame.Rect(x, 488, largura, 40))
+        x += largura + espaco
+    return retangulos
+
+
+def tratar_pergunta(estado, evento):
+    """Trata teclas e cliques da pergunta do fim. Retorna True/False se tratou, None se não."""
+    if estado["digitando_nome"]:
+        return None
+
+    if estado["pergunta"] == "la_ele":
+        # Qualquer tecla (menos ESC) ou clique começa uma nova partida.
+        if evento.type == pygame.MOUSEBUTTONDOWN or (
+                evento.type == pygame.KEYDOWN and evento.key != pygame.K_ESCAPE):
+            return responder_pergunta(estado, 0)
+        return None
+
+    total = len(PERGUNTAS[estado["pergunta"]][1])
+    if evento.type == pygame.KEYDOWN:
+        if evento.key in (pygame.K_LEFT, pygame.K_a, pygame.K_TAB):
+            estado["opcao_pergunta"] = (estado["opcao_pergunta"] - 1) % total
+            return True
+        if evento.key in (pygame.K_RIGHT, pygame.K_d):
+            estado["opcao_pergunta"] = (estado["opcao_pergunta"] + 1) % total
+            return True
+        if evento.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+            return responder_pergunta(estado, estado["opcao_pergunta"])
+    elif evento.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
+        for i, ret in enumerate(retangulos_da_pergunta(estado)):
+            if ret.collidepoint(evento.pos):
+                estado["opcao_pergunta"] = i
+                if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                    return responder_pergunta(estado, i)
+                return True
+    return None
 
 
 def tratar_posicionamento(estado, evento):
@@ -367,6 +456,7 @@ def carregar_fontes():
         "normal": pygame.font.Font(None, 24),
         "pequena": pygame.font.Font(None, 20),
         "grande": pygame.font.Font(None, 72),
+        "gigante": pygame.font.Font(None, 200),
     }
 
 
@@ -608,7 +698,45 @@ def desenhar_fim(tela, fontes, estado):
             texto += f"  -  {item['dificuldade']}"
         escrever(tela, fontes["normal"], texto, BRANCO, centro, y + 6 + posicao * 28, True)
 
-    escrever(tela, fontes["normal"], "R: jogar de novo    ESC: menu", CINZA, centro, ALTURA_TELA - 50, True)
+    desenhar_pergunta(tela, fontes, estado)
+    if estado["pergunta"] != "la_ele":
+        escrever(tela, fontes["pequena"], "R: jogar de novo    ESC: menu", CINZA, centro, ALTURA_TELA - 44, True)
+
+
+def desenhar_pergunta(tela, fontes, estado):
+    """Desenha a pergunta do fim de partida (ou o LÁ ELEEEE!!!! em tela cheia)."""
+    if estado["pergunta"] == "la_ele":
+        desenhar_la_ele(tela, fontes)
+        return
+    if estado["pergunta"] not in PERGUNTAS:
+        return
+
+    texto, opcoes = PERGUNTAS[estado["pergunta"]]
+    escrever(tela, fontes["normal"], texto, AMARELO, LARGURA_TELA // 2, 458, True)
+    for i, ret in enumerate(retangulos_da_pergunta(estado)):
+        destacada = i == estado["opcao_pergunta"]
+        pygame.draw.rect(tela, AZUL_MAR if destacada else AZUL_FUNDO, ret, border_radius=8)
+        pygame.draw.rect(tela, AMARELO if destacada else AZUL_LINHA, ret, 2, border_radius=8)
+        escrever(tela, fontes["normal"], opcoes[i], AMARELO if destacada else BRANCO,
+                 ret.centerx, ret.y + 12, True)
+
+
+def desenhar_la_ele(tela, fontes):
+    """Tela cheia piscando com "LÁ ELEEEE!!!!" (o áudio toca junto)."""
+    agora = pygame.time.get_ticks()
+    fundo = VERMELHO if (agora // 150) % 2 == 0 else AZUL_FUNDO
+    tela.fill(fundo)
+    cor = AMARELO if (agora // 150) % 2 == 0 else BRANCO
+    imagem = fontes["gigante"].render("LÁ ELEEEE!!!!", True, cor)
+    # Aumenta e diminui um pouco, sempre cabendo na largura da tela
+    escala = (LARGURA_TELA - 40) / imagem.get_width() * (0.92 + 0.08 * ((agora // 100) % 2))
+    imagem = pygame.transform.smoothscale(
+        imagem, (int(imagem.get_width() * escala), int(imagem.get_height() * escala)))
+    tremor = 6 if (agora // 60) % 2 == 0 else -6
+    ret = imagem.get_rect(center=(LARGURA_TELA // 2 + tremor, ALTURA_TELA // 2 - 20))
+    tela.blit(imagem, ret)
+    escrever(tela, fontes["normal"], "Qualquer tecla: jogar de novo    ESC: menu", BRANCO,
+             LARGURA_TELA // 2, ALTURA_TELA - 60, True)
 
 
 def desenhar_efeitos(tela, estado, agora=None):

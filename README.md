@@ -144,6 +144,8 @@ python -m pytest
 
 ## Recursos externos
 
+- `assets/sons/la_ele.mp3`: áudio do meme "Lá ele", fornecido pelo grupo, usado na brincadeira do fim de partida ("Você quer tentar dar seu melhor?").
+
 - [Pygame](https://www.pygame.org/) (licença LGPL) e [pytest](https://pytest.org/) (licença MIT).
 - Fonte padrão do Pygame. Nenhuma imagem, som ou fonte externa foi usada: tudo é desenhado com formas geométricas, e os sons são gerados por código em `src/sons.py` (ondas, ruído filtrado e eco).
 - O arquivo `assets/imagens/spritesheet.bmp` e o módulo `src/sprites.py` vieram do template da disciplina e não são usados pelo jogo.

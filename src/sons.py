@@ -21,6 +21,8 @@ from array import array
 
 import pygame
 
+from src.config import CAMINHO_SOM_LA_ELE
+
 TAXA_PADRAO = 44100          # amostras por segundo
 VOLUME_MAXIMO = 32767        # maior valor de uma amostra de 16 bits
 
@@ -320,10 +322,19 @@ def carregar_sons():
         sons = {}
         for nome, amostras in definir_sons(taxa).items():
             sons[nome] = pygame.mixer.Sound(buffer=amostras_para_bytes(amostras, canais))
+        carregar_som_de_arquivo(sons, "la_ele", CAMINHO_SOM_LA_ELE)
         return sons
     except Exception:
         # Qualquer erro de áudio (sem dispositivo, driver, memória...) desliga o som.
         return {}
+
+
+def carregar_som_de_arquivo(sons, nome, caminho):
+    """Carrega um som de um arquivo (ex.: .mp3) no dicionário. Se falhar, segue sem ele."""
+    try:
+        sons[nome] = pygame.mixer.Sound(caminho)
+    except Exception:
+        pass
 
 
 def tocar(sons, nome):

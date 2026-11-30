@@ -115,3 +115,58 @@ def test_fim_de_partida_pede_som_de_vitoria(monkeypatch):
         jogo.jogada_do_jogador(estado, casa, 0)
     assert estado["resultado"] == "vitoria"
     assert estado["sons_pendentes"][-1] == "vitoria"
+
+
+# ---------------------------------------------------------------------------
+# Brincadeira do fim de partida: "Você quer tentar dar seu melhor?"
+# ---------------------------------------------------------------------------
+
+def partida_encerrada():
+    """Cria uma partida e encerra como vitoria, sem entrar no ranking."""
+    estado = jogo.novo_estado(0)
+    jogo.processar_evento(estado, tecla(pygame.K_a), 0)
+    jogo.processar_evento(estado, tecla(pygame.K_RETURN), 0)
+    jogo.encerrar_partida(estado, "vitoria")
+    estado["digitando_nome"] = False
+    return estado
+
+
+def test_fim_pergunta_se_quer_dar_o_melhor():
+    """Ao acabar a partida aparece a primeira pergunta."""
+    estado = partida_encerrada()
+    assert estado["pergunta"] == "melhor"
+
+
+def test_responder_nao_volta_ao_menu():
+    """'Nao' na primeira pergunta pede volta ao menu (retorna False)."""
+    estado = partida_encerrada()
+    assert jogo.responder_pergunta(estado, 0) is False
+
+
+def test_sim_e_depois_quero_jogar_reinicia():
+    """'Sim' leva a segunda pergunta; 'Sim (quero jogar)' comeca nova partida."""
+    estado = partida_encerrada()
+    jogo.responder_pergunta(estado, 1)
+    assert estado["pergunta"] == "certeza"
+    jogo.responder_pergunta(estado, 0)
+    assert estado["vez"] == "posicionando"
+    assert estado["pergunta"] is None
+
+
+def test_dar_o_melhor_mostra_la_ele_com_audio():
+    """'Sim (quero dar o meu melhor)' mostra o LA ELE e pede o audio."""
+    estado = partida_encerrada()
+    jogo.responder_pergunta(estado, 1)
+    jogo.responder_pergunta(estado, 1)
+    assert estado["pergunta"] == "la_ele"
+    assert "la_ele" in estado["sons_pendentes"]
+    jogo.processar_evento(estado, tecla(pygame.K_SPACE), 0)   # qualquer tecla: nova partida
+    assert estado["vez"] == "posicionando"
+
+
+def test_pergunta_pelo_teclado():
+    """Setas trocam o botao destacado e ENTER confirma."""
+    estado = partida_encerrada()
+    jogo.processar_evento(estado, tecla(pygame.K_LEFT), 0)
+    assert estado["opcao_pergunta"] == 0
+    assert jogo.processar_evento(estado, tecla(pygame.K_RETURN), 0) is False
