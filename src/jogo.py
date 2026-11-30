@@ -38,6 +38,7 @@ from src.sons import carregar_sons, tocar_pendentes
 from src.efeitos import (
     registrar_tiro, desenhar_contorno_afundados, desenhar_ultimo_tiro, desenhar_animacao,
     aplicar_tremor,
+    criar_audio, eh_tecla_de_som, alternar_som, descartar_se_mudo, desenhar_indicador_som,
 )
 
 TAMANHO_MAXIMO_NOME = 12
@@ -793,6 +794,7 @@ def executar_jogo():
     relogio = pygame.time.Clock()
     fontes = carregar_fontes()
     sons = carregar_sons()      # dicionário vazio se o som falhar: o jogo segue em silêncio
+    audio = criar_audio()       # som ligado/desligado (tecla M), vale no menu e na partida
 
     menu = criar_menu()
     estado = None
@@ -807,6 +809,9 @@ def executar_jogo():
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 rodando = False
+            elif eh_tecla_de_som(evento) and not (modo == "partida" and estado["digitando_nome"]):
+                # M liga/desliga o som (menos quando o jogador está digitando o nome)
+                alternar_som(audio)
             elif modo == "menu":
                 acao = processar_evento_menu(menu, evento)
                 if acao == "sair":
@@ -823,6 +828,7 @@ def executar_jogo():
 
         if modo == "partida":
             atualizar(estado, agora)
+            descartar_se_mudo(audio, estado["sons_pendentes"])
             tocar_pendentes(sons, estado["sons_pendentes"])
             # Informações também na barra de título da janela
             pygame.display.set_caption(
@@ -833,6 +839,7 @@ def executar_jogo():
             pygame.display.set_caption(TITULO_JOGO)
             desenhar_menu(tela, fontes, menu)
 
+        desenhar_indicador_som(tela, fontes["pequena"], audio)
         pygame.display.flip()
 
     pygame.quit()
