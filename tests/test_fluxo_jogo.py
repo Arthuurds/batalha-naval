@@ -60,3 +60,58 @@ def test_clique_no_inimigo_so_vale_na_batalha():
     estado = jogo.novo_estado(0)
     jogo.processar_evento(estado, clique(ORIGEM_CPU, 3, 3), 0)
     assert estado["tab_cpu"]["tiros"] == set()
+
+
+def comecar_batalha():
+    """Cria uma partida com a frota posicionada automaticamente, já na vez do jogador."""
+    estado = jogo.novo_estado(0)
+    jogo.processar_evento(estado, tecla(pygame.K_a), 0)
+    jogo.processar_evento(estado, tecla(pygame.K_RETURN), 0)
+    return estado
+
+
+def test_tiro_do_jogador_pede_sons_e_marca_ultimo_tiro():
+    """O tiro pede o som do tiro e o do resultado, e vira o último tiro do jogador."""
+    estado = comecar_batalha()
+    jogo.processar_evento(estado, clique(ORIGEM_CPU, 4, 6), 1000)
+
+    ultimo = estado["ultimo_tiro_jogador"]
+    assert ultimo["casa"] == (4, 6)
+    assert ultimo["momento"] == 1000
+    assert estado["sons_pendentes"] == ["tiro", ultimo["resultado"]]
+    assert ultimo["resultado"] in ("agua", "acerto", "afundou")
+
+
+def test_tiro_repetido_nao_toca_som_nem_muda_ultimo_tiro():
+    estado = comecar_batalha()
+    jogo.processar_evento(estado, clique(ORIGEM_CPU, 0, 0), 1000)
+    estado["sons_pendentes"].clear()
+    estado["vez"] = "jogador"
+    jogo.processar_evento(estado, clique(ORIGEM_CPU, 0, 0), 2000)
+    assert estado["sons_pendentes"] == []
+    assert estado["ultimo_tiro_jogador"]["momento"] == 1000
+
+
+def test_tiro_da_cpu_marca_ultimo_tiro_da_cpu():
+    """Depois da espera, a CPU atira, toca os sons e marca o último tiro dela."""
+    estado = comecar_batalha()
+    jogo.processar_evento(estado, clique(ORIGEM_CPU, 4, 6), 1000)
+    estado["sons_pendentes"].clear()
+    jogo.atualizar(estado, 5000)
+
+    ultimo = estado["ultimo_tiro_cpu"]
+    assert ultimo is not None and ultimo["momento"] == 5000
+    assert ultimo["casa"] in estado["tab_jogador"]["tiros"]
+    assert estado["sons_pendentes"][:2] == ["tiro", ultimo["resultado"]]
+
+
+def test_fim_de_partida_pede_som_de_vitoria(monkeypatch):
+    """Afundar o último navio da CPU pede o som de vitória."""
+    monkeypatch.setattr(jogo, "salvar_recorde", lambda caminho, pontos: None)
+    estado = comecar_batalha()
+    casas = [casa for navio in estado["tab_cpu"]["navios"] for casa in navio["casas"]]
+    for casa in casas:
+        estado["vez"] = "jogador"
+        jogo.jogada_do_jogador(estado, casa, 0)
+    assert estado["resultado"] == "vitoria"
+    assert estado["sons_pendentes"][-1] == "vitoria"

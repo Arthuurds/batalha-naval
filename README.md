@@ -89,7 +89,9 @@ Afundar os 5 navios da CPU antes que ela afunde os seus, fazendo a maior pontua�
 | Jogar de novo (tela final) | `R` |
 | Voltar ao menu | `ESC` |
 
-**Legenda do tabuleiro inimigo:** quadrado amarelo com `?` = sugestão da IA; borda laranja = sonar confirmou navio; círculo cinza = sonar mostrou água; bolinha branca = tiro na água; vermelho com X = acerto; vermelho escuro = navio afundado.
+**Legenda do tabuleiro inimigo:** quadrado amarelo com `?` = sugestão da IA; borda laranja = sonar confirmou navio; círculo cinza = sonar mostrou água; bolinha branca = tiro na água; vermelho com X = acerto; vermelho escuro com contorno laranja = navio afundado; mira ciano nos cantos = último tiro de cada lado (também no seu tabuleiro).
+
+**Sons e animações:** cada tiro tem som (tiro, água, acerto, afundou) e uma animação curta: respingo na água, explosão no acerto e explosões ao longo do navio, com onda de choque e um leve tremor, quando ele afunda. Vitória e derrota também têm som. Se o computador não tiver som disponível, o jogo continua normalmente, em silêncio.
 
 ## Telas
 
@@ -112,6 +114,8 @@ Afundar os 5 navios da CPU antes que ela afunde os seus, fazendo a maior pontua�
 - `src/cpu.py`: jogadas da CPU (nível fácil e médio).
 - `src/funcoes.py`: funções auxiliares (pontuação, conversão de clique, precisão, nome do ranking).
 - `src/dados.py`: leitura e gravação do recorde e do ranking.
+- `src/sons.py`: sons gerados por código (tiro, água, acerto, afundou, vitória, derrota), com proteção para o jogo seguir sem som se o áudio falhar.
+- `src/efeitos.py`: efeitos visuais (último tiro destacado, navio afundado contornado, animações de respingo e explosão, tremor da tela).
 - `src/sprites.py`: função do template para recortar sprites (não usada; mantida do template).
 - `assets/`: imagens, fontes e sons.
 - `data/`: arquivos persistentes (recorde e ranking).
@@ -141,7 +145,7 @@ python -m pytest
 ## Recursos externos
 
 - [Pygame](https://www.pygame.org/) (licença LGPL) e [pytest](https://pytest.org/) (licença MIT).
-- Fonte padrão do Pygame. Nenhuma imagem ou fonte externa foi usada: tudo é desenhado com formas geométricas.
+- Fonte padrão do Pygame. Nenhuma imagem, som ou fonte externa foi usada: tudo é desenhado com formas geométricas, e os sons são gerados por código em `src/sons.py` (ondas, ruído filtrado e eco).
 - O arquivo `assets/imagens/spritesheet.bmp` e o módulo `src/sprites.py` vieram do template da disciplina e não são usados pelo jogo.
 
 ## Divisão do trabalho
