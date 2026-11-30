@@ -38,6 +38,7 @@ TEXTO_COMO_JOGAR = [
     ("titulo", "BATALHA"),
     ("texto", "Clique em uma casa do tabuleiro inimigo para atirar. Acerto: +10. Afundar: +20."),
     ("texto", "Um tiro por vez: depois é a vez da CPU (Fácil: aleatória; Médio: caça seus navios)."),
+    ("texto", "A tecla M liga e desliga o som a qualquer momento."),
     ("titulo", "RADAR IA (o tema do jogo)"),
     ("texto", "A cada turno a IA sugere uma casa (quadrado amarelo) com confiança e motivo."),
     ("texto", "ESPAÇO segue a sugestão. V usa o sonar para conferir antes (3 usos, +1 ao afundar)."),

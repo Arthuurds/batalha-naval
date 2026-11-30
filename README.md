@@ -88,6 +88,7 @@ Afundar os 5 navios da CPU antes que ela afunde os seus, fazendo a maior pontua�
 | Digitar nome no ranking (tela final) | Teclado + `ENTER` |
 | Jogar de novo (tela final) | `R` |
 | Voltar ao menu | `ESC` |
+| Ligar/desligar o som (menu e partida) | `M` |
 
 **Legenda do tabuleiro inimigo:** quadrado amarelo com `?` = sugestão da IA; borda laranja = sonar confirmou navio; círculo cinza = sonar mostrou água; bolinha branca = tiro na água; vermelho com X = acerto; vermelho escuro com contorno laranja = navio afundado; mira ciano nos cantos = último tiro de cada lado (também no seu tabuleiro).
 
