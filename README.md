@@ -155,8 +155,8 @@ python -m pytest
 
 | Integrante | Frente |
 |------------|--------|
-| Arthur Filipe Silva Dornas | Repositório, organização da documentação e divisão de tarefas até o PC02 |
-| Diego Emanuel Oliveira Marques | Regras do tabuleiro e CPU (`src/tabuleiro.py`, `src/cpu.py`): CPU nível médio e posicionamento manual. Versão final: sons e feedback visual |
+| Arthur Filipe Silva Dornas | Repositório, organização da documentação e divisão de tarefas. Versão final: sons gerados por código (`src/sons.py`) e efeitos visuais da batalha (`src/efeitos.py`), integrados ao `src/jogo.py`, com testes |
+| Diego Emanuel Oliveira Marques | Regras do tabuleiro e CPU (`src/tabuleiro.py`, `src/cpu.py`): CPU nível médio e posicionamento manual. Versão final: tecla M para ligar e desligar o som |
 | Wyatt Nicolas Sperber Lopes de Carvalho | Protótipo e loop principal, Radar IA, pontuação e dados (`src/jogo.py`, `src/assistente.py`, `src/funcoes.py`, `src/dados.py`, `tests/`). Versão final: menu, "Como jogar", IA explicável, relatório de confiabilidade e ranking com dificuldade |
 
 O detalhamento está na seção 18 de `docs/proposta.MD`.
@@ -169,4 +169,5 @@ O detalhamento está na seção 18 de `docs/proposta.MD`.
 - [x] **Versão final:** menu inicial, tela "Como jogar" e tela de ranking
 - [x] **Versão final:** IA explicável (motivo de cada sugestão) e relatório de acerto da IA por faixa de confiança
 - [x] **Versão final:** ranking com a dificuldade da partida
-- [ ] **Versão final:** sons e feedback visual (Diego)
+- [x] **Versão final:** sons e feedback visual
+- [x] **Versão final:** tecla M para ligar e desligar o som
