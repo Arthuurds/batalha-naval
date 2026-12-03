@@ -92,7 +92,7 @@ Proposta do grupo para o projeto final, desenvolvido com **Python e Pygame**.
 
 - Melhoria 1: Posicionamento manual dos navios com o mouse (tecla R para girar). *Implementada.*
 - Melhoria 2: CPU nível médio, que ataca as casas vizinhas depois de um acerto, e escolha de dificuldade em um menu inicial. *Implementada: CPU média e menu inicial com escolha de dificuldade.*
-- Melhoria 3: Sons de tiro e explosão e feedback visual. *(Em andamento na versão final.)* Também foram implementados o ranking com nome e dificuldade, a tela "Como jogar", a IA explicável e o relatório de confiabilidade.
+- Melhoria 3: Sons de tiro e explosão e feedback visual. *Implementada: sons gerados por código e animações dos tiros.* Também foram implementados o ranking com nome e dificuldade, a tela "Como jogar", a IA explicável e o relatório de confiabilidade.
 
 ## 15. Organização do código
 
@@ -114,7 +114,7 @@ Estruturas de dados usadas: matriz (lista de listas) para o tabuleiro, dicionár
 ## 16. Recursos utilizados
 
 - Biblioteca **Pygame** (desenho, eventos e janela) e **pytest** (testes).
-- Fonte padrão do Pygame. Não há imagens, sons ou fontes externas até o momento; os elementos são desenhados com formas geométricas.
+- Fonte padrão do Pygame. Os elementos são desenhados com formas geométricas e os sons do jogo são gerados por código; o único recurso externo é o áudio `assets/sons/la_ele.mp3`, registrado no `README.md`.
 - Qualquer recurso externo adicionado depois será registrado no `README.md`, com origem e licença.
 
 ## 17. Declaração de originalidade
@@ -127,6 +127,6 @@ O trabalho foi dividido em três frentes, uma por integrante. A integração é 
 
 | Integrante | Frente | Arquivos principais | Entregue até o PC02 | Versão final |
 |------------|--------|---------------------|---------------------|------------------|
-| Arthur Filipe Silva Dornas | Repositório, documentação e interface das melhorias | `README.md`, `docs/`, READMEs das pastas | Criação do repositório a partir do template, proposta e README atualizados para o PC02, organização da divisão de tarefas | Revisão da documentação |
-| Diego Emanuel Oliveira Marques | Regras do tabuleiro e CPU | `src/tabuleiro.py`, `src/cpu.py` | CPU nível médio (ataca vizinhas após acerto) e lógica do posicionamento manual (girar, desfazer, completar aleatório) | Sons (tiro, água, acerto, afundou, vitória, derrota) e feedback visual (último tiro destacado, navio afundado contornado, animação curta) em `src/efeitos.py` |
+| Arthur Filipe Silva Dornas | Repositório, documentação e interface das melhorias | `README.md`, `docs/`, READMEs das pastas | Criação do repositório a partir do template, proposta e README atualizados para o PC02, organização da divisão de tarefas | Sons gerados por código (tiro, água, acerto, afundou, vitória, derrota) em `src/sons.py` e feedback visual (último tiro destacado, navio afundado contornado, animações e tremor) em `src/efeitos.py`, integrados ao `jogo.py`, com testes; revisão da documentação |
+| Diego Emanuel Oliveira Marques | Regras do tabuleiro e CPU | `src/tabuleiro.py`, `src/cpu.py` | CPU nível médio (ataca vizinhas após acerto) e lógica do posicionamento manual (girar, desfazer, completar aleatório) | Tecla M para ligar e desligar o som (no menu e na partida), com testes |
 | Wyatt Nicolas Sperber Lopes de Carvalho | Protótipo, Radar IA, pontuação e dados | `src/jogo.py`, `src/assistente.py`, `src/funcoes.py`, `src/dados.py`, `tests/` | Janela e loop principal, Radar IA com sonar e penalidade, histórico da IA, ranking com nome, equilíbrio da IA, recorde e testes | Integração do posicionamento manual e da dificuldade no `jogo.py`; menu inicial, "Como jogar" e tela de ranking (`src/menu.py`); IA explicável (motivo de cada sugestão); relatório de acerto da IA por faixa de confiança; ranking com dificuldade; README e proposta finais; testes |
